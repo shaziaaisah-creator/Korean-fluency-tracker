@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12-Month Korean Fluency Tracker — 한국어 마스터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Noto Sans KR untuk tipografi Latin & Hangul yang tajam -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '"Noto Sans KR"', 'sans-serif'],
+                        kr: ['"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Smooth Transitions */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .hangul-text {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        /* Flashcard 3D Flip Animation */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-800">
+
+    <!-- Toast Notification Container (Pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal (Pengganti confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="p-2 bg-amber-50 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm leading-relaxed mb-6">Apakah Anda yakin?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Batal</button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings / Data Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-brand-50 text-brand-600 rounded-xl">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">Pengaturan & Cadangan Data</h3>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="py-5 space-y-5">
+                <!-- Tanggal Mulai Belajar -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tanggal Mulai Perjalanan (Hari ke-1)</label>
+                    <input type="date" id="start-date-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <p class="text-xs text-slate-500 mt-1.5">Menentukan kalender tanggal asli untuk setiap hari ke-1 sampai ke-360.</p>
+                </div>
+
+                <!-- Lompat Cepat ke Hari Tertentu -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Lompat Cepat ke Hari (1 - 360)</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="jump-day-input" min="1" max="360" placeholder="Misal: 15" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <button onclick="jumpToDay()" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl hover:bg-brand-700 transition whitespace-nowrap">Buka Hari</button>
+                    </div>
+                </div>
+
+                <!-- Backup & Restore -->
+                <div class="pt-3 border-t border-slate-100">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Backup & Pemulihan (JSON)</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button onclick="exportData()" class="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Export JSON
+                        </button>
+                        <label class="flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 text-sm font-semibold rounded-xl transition cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            Import JSON
+                            <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importData(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Reset Data -->
+                <div class="pt-3 border-t border-slate-100">
+                    <button onclick="confirmResetAll()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold rounded-xl transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        Reset Semua Progres Belajar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation & Stats Header -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3.5 gap-4">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-500 flex items-center justify-center text-white font-black text-lg shadow-sm hangul-text">
+                        한
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">Korean Fluency 360</h1>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-600 border border-brand-100">12 Bulan</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Sistem Konsistensi Harian Tanpa Biaya</p>
+                    </div>
+                </div>
+
+                <!-- Gamification Quick Stats -->
+                <div class="flex items-center gap-2 sm:gap-3 overflow-x-auto py-1">
+                    <!-- Streak -->
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/60 text-amber-800" title="Hari Berturut-turut">
+                        <i data-lucide="flame" class="w-4 h-4 text-amber-500 fill-amber-500"></i>
+                        <span id="stat-streak" class="text-xs sm:text-sm font-extrabold">0</span>
+                        <span class="text-xs font-medium hidden md:inline">Hari Streak</span>
+                    </div>
+                    <!-- Days Completed -->
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/60 text-emerald-800" title="Total Hari Selesai">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                        <span id="stat-days" class="text-xs sm:text-sm font-extrabold">0/360</span>
+                        <span class="text-xs font-medium hidden md:inline">Hari</span>
+                    </div>
+                    <!-- Vocab Count -->
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 border border-brand-200/60 text-brand-800" title="Total Kosakata & Frasa">
+                        <i data-lucide="book-open" class="w-4 h-4 text-brand-600"></i>
+                        <span id="stat-vocab" class="text-xs sm:text-sm font-extrabold">0</span>
+                        <span class="text-xs font-medium hidden md:inline">Kata</span>
+                    </div>
+                    <!-- Journal Count -->
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200/60 text-sky-800" title="Total Jurnal Tersimpan">
+                        <i data-lucide="pen-tool" class="w-4 h-4 text-sky-600"></i>
+                        <span id="stat-journals" class="text-xs sm:text-sm font-extrabold">0</span>
+                        <span class="text-xs font-medium hidden md:inline">Jurnal</span>
+                    </div>
+                    <!-- Settings Button -->
+                    <button onclick="openSettingsModal()" class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200/80 transition" title="Pengaturan & Backup">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Multi-Level Navigation Tabs -->
+            <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0 -mb-px" aria-label="Tabs">
+                <button onclick="switchTab('daily')" id="tab-btn-daily" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 border-brand-600 text-brand-600 whitespace-nowrap transition">
+                    <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                    <span>Hari Ini (Daily)</span>
+                </button>
+                <button onclick="switchTab('weekly')" id="tab-btn-weekly" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    <i data-lucide="calendar-range" class="w-4 h-4"></i>
+                    <span>Mingguan (Weekly)</span>
+                </button>
+                <button onclick="switchTab('monthly')" id="tab-btn-monthly" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>Bulanan (Monthly)</span>
+                </button>
+                <button onclick="switchTab('roadmap')" id="tab-btn-roadmap" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    <i data-lucide="map" class="w-4 h-4"></i>
+                    <span>Roadmap 12 Bulan</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: HARI INI (DAILY VIEW)                              -->
+        <!-- ========================================================= -->
+        <section id="view-daily" class="space-y-6">
+            
+            <!-- Day Navigator & Active Phase Banner -->
+            <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <!-- Day Selector Controls -->
+                    <div class="flex items-center gap-3">
+                        <button onclick="changeDay(-1)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Hari Sebelumnya">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 id="daily-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">Hari ke-1</h2>
+                                <span id="daily-badge-meta" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-brand-50 text-brand-700 border border-brand-100">Bulan 1 • Minggu 1</span>
+                                <span id="daily-real-date" class="text-xs font-medium text-slate-400"></span>
+                            </div>
+                            <p id="daily-weekly-focus" class="text-sm text-slate-600 mt-1 font-medium">Fokus Minggu Ini: Konsonan Ganda, Vokal Rangkap & Batchim (4 Hari Utama)</p>
+                        </div>
+                        <button onclick="changeDay(1)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Hari Berikutnya">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Phase Pill & Complete Day Action -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div id="daily-phase-pill" class="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-800 text-xs font-bold">
+                            Fase 1: Membangun Fondasi
+                        </div>
+                        <button id="btn-complete-day" onclick="toggleDayComplete()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <span id="btn-complete-day-text">Tandai Hari Selesai</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Day-of-Week Switcher (Hari 1 s.d. Hari 7 dalam Minggu Aktif) -->
+                <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <span id="daily-week-strip-label" class="text-xs font-bold text-slate-500">Navigasi Minggu ke-1 (Hari 1–4 Fokus Utama, Hari 5–7 Review):</span>
+                    <div id="daily-week-strip" class="flex flex-wrap gap-1.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Daily Progress Bar -->
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1.5">
+                        <span>Progres Tugas Hari Ini</span>
+                        <span id="daily-progress-text" class="text-brand-600 font-bold">0% Selesai</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="daily-progress-bar" class="h-full bg-gradient-to-r from-brand-500 to-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2-Column Interactive Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- LEFT COLUMN (5 cols): Checklist Harian & Timer Latihan -->
+                <div class="lg:col-span-5 space-y-6">
+                    
+                    <!-- Dynamic Daily Checklist Card -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="p-2 bg-brand-50 text-brand-600 rounded-xl">
+                                    <i data-lucide="list-checks" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-base">Checklist Misi Harian</h3>
+                                    <p class="text-xs text-slate-500">Otomatis disesuaikan dengan fase belajar aktif</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="daily-tasks-list" class="space-y-3">
+                            <!-- Rendered dynamically by JS -->
+                        </div>
+
+                        <!-- Phase Specific Tips Box -->
+                        <div class="mt-5 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/60 flex gap-3">
+                            <i data-lucide="lightbulb" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
+                            <div class="text-xs text-amber-900 leading-relaxed">
+                                <span class="font-bold block mb-0.5">Tips Metode Belajar:</span>
+                                <span id="daily-phase-tip">Fokus membaca & menulis dengan suara keras (reading aloud) agar otot mulut dan telinga terbiasa sejak hari pertama.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Practice Timer Card (Podcast 5m / Voice Note 1-2m / Speaking 5m) -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="p-2 bg-rose-50 text-rose-600 rounded-xl">
+                                    <i data-lucide="timer" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-base">Timer Latihan Fokus</h3>
+                                    <p class="text-xs text-slate-500">Podcast, Shadowing, Voice Note & AI Speaking</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preset Duration Buttons -->
+                        <div class="grid grid-cols-3 gap-2 mb-5">
+                            <button onclick="setTimerPreset(60, 'Voice Note 1 Menit (Fase 3)')" class="timer-preset-btn py-2 px-2 rounded-xl border border-slate-200 hover:border-brand-300 hover:bg-brand-50/50 text-xs font-bold text-slate-700 transition text-center">
+                                1 Menit<span class="block text-[10px] font-normal text-slate-400">Voice Note F3</span>
+                            </button>
+                            <button onclick="setTimerPreset(120, 'Voice Note 2 Menit (Fase 4)')" class="timer-preset-btn py-2 px-2 rounded-xl border border-slate-200 hover:border-brand-300 hover:bg-brand-50/50 text-xs font-bold text-slate-700 transition text-center">
+                                2 Menit<span class="block text-[10px] font-normal text-slate-400">Voice Note F4</span>
+                            </button>
+                            <button onclick="setTimerPreset(300, 'Podcast / AI Speaking 5 Menit')" class="timer-preset-btn py-2 px-2 rounded-xl border border-brand-500 bg-brand-50 text-xs font-bold text-brand-700 transition text-center">
+                                5 Menit<span class="block text-[10px] font-normal text-brand-500">Podcast / F5</span>
+                            </button>
+                        </div>
+
+                        <!-- Digital Clock Display -->
+                        <div class="bg-slate-900 rounded-2xl p-5 text-center mb-4 relative overflow-hidden">
+                            <p id="timer-label" class="text-xs font-medium text-slate-400 mb-1">Podcast / AI Speaking 5 Menit</p>
+                            <div id="timer-display" class="text-4xl sm:text-5xl font-black text-white tracking-wider font-mono">05:00</div>
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-4 overflow-hidden">
+                                <div id="timer-progress" class="h-full bg-rose-500 transition-all duration-500" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Timer Controls -->
+                        <div class="flex items-center justify-center gap-3">
+                            <button id="timer-start-btn" onclick="toggleTimer()" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition shadow-sm">
+                                <i data-lucide="play" class="w-4 h-4"></i>
+                                <span>Mulai</span>
+                            </button>
+                            <button onclick="resetTimer()" class="py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold transition flex items-center gap-1.5">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                <span>Reset</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- RIGHT COLUMN (7 cols): Buku Harian & Bank Kosakata / Flashcard -->
+                <div class="lg:col-span-7 space-y-6">
+
+                    <!-- Interactive Daily Journal / Sentence Writing -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="p-2 bg-sky-50 text-sky-600 rounded-xl">
+                                    <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-base">Buku Harian & Latihan Menulis</h3>
+                                    <p id="journal-target-desc" class="text-xs text-slate-500">Target saat ini: Tulis minimal 3 kalimat dalam Bahasa Korea</p>
+                                </div>
+                            </div>
+                            <!-- Auto Sentence Counter Badge -->
+                            <div class="flex items-center gap-2">
+                                <span id="sentence-counter-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+                                    0 / 3 Kalimat
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Journal Textarea -->
+                        <div class="space-y-3">
+                            <textarea id="journal-input" rows="4" oninput="updateSentenceCounter()" placeholder="Tulis kalimat bahasa Korea Anda di sini... Contoh:&#10;오늘 날씨가 정말 좋아요.&#10;저는 한국어를 열심히 공부해요.&#10;내일 친구를 만날 거예요." class="w-full p-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm sm:text-base hangul-text leading-relaxed placeholder:text-slate-400"></textarea>
+                            
+                            <input type="text" id="journal-translation-input" placeholder="Catatan terjemahan / kosakata baru yang dipakai (opsional)..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm text-slate-600">
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                <span class="text-[11px] text-slate-400">Penghitung otomatis mendeteksi tanda titik (.), tanda tanya (?), seru (!), atau baris baru.</span>
+                                <button onclick="saveJournalEntry()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                                    <i data-lucide="save" class="w-4 h-4"></i>
+                                    <span>Simpan ke Riwayat Jurnal</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Recent Journal History Accordion / List -->
+                        <div class="mt-5 pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Riwayat Jurnal Terbaru</h4>
+                                <span id="journal-history-count" class="text-xs font-semibold text-slate-500">0 entri</span>
+                            </div>
+                            <div id="journal-history-list" class="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                                <!-- Journal entries rendered here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vocabulary & Survival Phrases Bank + Flashcard Quiz -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                                    <i data-lucide="layers" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-base">Bank Kosakata & Frasa Harian</h3>
+                                    <p id="vocab-target-desc" class="text-xs text-slate-500">Target: Hafalkan 30 frasa bertahan hidup / 5 kata baru per hari</p>
+                                </div>
+                            </div>
+
+                            <!-- Toggle Mode: Daftar Kata vs Kuis Flashcard -->
+                            <div class="flex bg-slate-100 p-1 rounded-xl">
+                                <button onclick="setVocabMode('list')" id="vocab-mode-list-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition">
+                                    Daftar & Tambah
+                                </button>
+                                <button onclick="setVocabMode('flashcard')" id="vocab-mode-flashcard-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                                    Kuis Flashcard
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- MODE A: LIST & ADD VOCABULARY -->
+                        <div id="vocab-list-panel" class="space-y-4">
+                            <!-- Add Word Form -->
+                            <form onsubmit="addVocabItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                                <div class="sm:col-span-4">
+                                    <input type="text" id="vocab-kr" required placeholder="Hangul (예: 감사하다)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm hangul-text focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <input type="text" id="vocab-id" required placeholder="Arti (Berterima kasih)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                                <div class="sm:col-span-4 flex gap-2">
+                                    <input type="text" id="vocab-ex" placeholder="Contoh (선택)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm hangul-text focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <button type="submit" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-bold transition shrink-0" title="Tambah Kata">
+                                        <i data-lucide="plus" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Quick Seed Starter Survival Phrases if empty -->
+                            <div id="vocab-starter-banner" class="hidden p-3 rounded-xl bg-brand-50/70 border border-brand-100 flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs text-brand-800 font-medium">Isi cepat bank latihan dengan materi Batchim/Vokal Rangkap atau Frasa Bertahan Hidup:</span>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="seedBatchimPractice()" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700 transition">
+                                        + Materi Batchim & Vokal Rangkap
+                                    </button>
+                                    <button onclick="seedStarterPhrases()" class="px-3 py-1.5 bg-brand-600 text-white text-xs font-bold rounded-lg hover:bg-brand-700 transition">
+                                        + 10 Frasa Bertahan Hidup
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Vocab List -->
+                            <div id="vocab-items-container" class="divide-y divide-slate-100 max-h-60 overflow-y-auto pr-1">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- MODE B: FLASHCARD QUIZ -->
+                        <div id="vocab-flashcard-panel" class="hidden space-y-4">
+                            <div id="flashcard-empty-state" class="hidden text-center py-8 text-slate-400 text-sm">
+                                Tambahkan minimal 1 kosakata terlebih dahulu untuk memulai mode kuis flashcard.
+                            </div>
+
+                            <div id="flashcard-active-area" class="space-y-4">
+                                <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+                                    <span id="flashcard-counter">Kartu 1 dari 10</span>
+                                    <span>Klik kartu untuk membalik arti</span>
+                                </div>
+
+                                <!-- 3D Flip Card -->
+                                <div onclick="flipFlashcard()" class="perspective-1000 w-full h-48 cursor-pointer select-none">
+                                    <div id="flashcard-inner" class="relative w-full h-full transition-transform duration-500 transform-style-3d">
+                                        <!-- Front (Hangul) -->
+                                        <div class="absolute inset-0 backface-hidden bg-gradient-to-br from-brand-50 to-indigo-50 border-2 border-brand-200/80 rounded-2xl flex flex-col items-center justify-center p-6 text-center shadow-sm">
+                                            <span class="text-[11px] font-bold uppercase tracking-widest text-brand-500 mb-2">Bahasa Korea</span>
+                                            <p id="fc-front-text" class="text-2xl sm:text-3xl font-black text-slate-900 hangul-text">안녕하세요</p>
+                                            <span class="mt-4 text-xs text-slate-400 flex items-center gap-1">
+                                                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Ketuk untuk lihat arti
+                                            </span>
+                                        </div>
+                                        <!-- Back (Meaning & Example) -->
+                                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-slate-900 text-white rounded-2xl flex flex-col items-center justify-center p-6 text-center shadow-md">
+                                            <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400 mb-1">Arti & Contoh</span>
+                                            <p id="fc-back-meaning" class="text-xl sm:text-2xl font-bold text-white mb-2">Halo / Apa kabar</p>
+                                            <p id="fc-back-example" class="text-xs sm:text-sm text-slate-300 hangul-text italic">안녕하세요, 만나서 반가워요.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Flashcard Navigation -->
+                                <div class="flex items-center justify-between gap-3">
+                                    <button onclick="prevFlashcard()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 transition flex items-center justify-center gap-1.5">
+                                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Sebelumnya
+                                    </button>
+                                    <button onclick="shuffleFlashcards()" class="py-2.5 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs sm:text-sm font-bold transition" title="Acak Kartu">
+                                        <i data-lucide="shuffle" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="nextFlashcard()" class="flex-1 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+                                        Berikutnya <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: MINGGUAN (WEEKLY VIEW)                             -->
+        <!-- ========================================================= -->
+        <section id="view-weekly" class="hidden space-y-6">
+            
+            <!-- Week Selector Header -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <button onclick="changeWeek(-1)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 id="weekly-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">Minggu ke-1</h2>
+                                <span id="weekly-meta-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-brand-50 text-brand-700">Bulan 1 • Fase 1</span>
+                            </div>
+                            <p id="weekly-topic-desc" class="text-sm text-slate-600 mt-1 font-medium">Target: Mengenal Vokal Dasar & Konsonan Dasar Hangul</p>
+                        </div>
+                        <button onclick="changeWeek(1)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Quick Jump Week Dropdown -->
+                    <div class="flex items-center gap-2">
+                        <label for="week-select" class="text-xs font-semibold text-slate-500">Pilih Minggu:</label>
+                        <select id="week-select" onchange="selectWeekFromDropdown(this.value)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+                            <!-- Options 1..52 generated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Weekly Syllabus Detail Banner -->
+                <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200/70 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Fokus Kurikulum Minggu Ini</span>
+                        <p id="weekly-curriculum-focus" class="text-sm font-bold text-slate-800 mt-0.5">Huruf Vokal & Konsonan Tunggal</p>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Rutinitas Wajib Harian</span>
+                        <p id="weekly-daily-routine" class="text-sm font-medium text-slate-700 mt-0.5">Latihan tulis & baca Hangul 15-20 menit</p>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tingkat Penyelesaian Minggu Ini</span>
+                        <div class="flex items-center gap-2 mt-1">
+                            <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="weekly-progress-bar" class="h-full bg-emerald-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                            <span id="weekly-progress-text" class="text-xs font-extrabold text-emerald-700">0/7 Hari</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7-Day Grid (Hari 1..7 dalam Minggu Terpilih) -->
+            <div id="weekly-days-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3.5">
+                <!-- 7 Day Cards rendered dynamically -->
+            </div>
+
+            <!-- Weekly Reflection & Self-Evaluation -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="p-2 bg-amber-50 text-amber-600 rounded-xl">
+                        <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Evaluasi & Refleksi Mingguan</h3>
+                        <p class="text-xs text-slate-500">Catat kendala tata bahasa, pelafalan yang sulit, atau pencapaian minggu ini</p>
+                    </div>
+                </div>
+                <textarea id="weekly-reflection-input" rows="3" placeholder="Apa yang berjalan baik minggu ini? Tata bahasa atau kosakata mana yang perlu diulang minggu depan?" class="w-full p-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm text-slate-700 mb-3"></textarea>
+                <div class="flex justify-end">
+                    <button onclick="saveWeeklyReflection()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition shadow-sm">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Refleksi Minggu Ini</span>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: BULANAN (MONTHLY VIEW & HEATMAP)                   -->
+        <!-- ========================================================= -->
+        <section id="view-monthly" class="hidden space-y-6">
+            
+            <!-- Month Selector & Phase Summary -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <button onclick="changeMonth(-1)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 id="monthly-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">Bulan ke-1</h2>
+                                <span id="monthly-phase-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">Fase 1: Membangun Fondasi</span>
+                            </div>
+                            <p id="monthly-days-range" class="text-xs sm:text-sm text-slate-500 mt-0.5">Hari ke-1 sampai Hari ke-30 (Minggu 1 – Minggu 4)</p>
+                        </div>
+                        <button onclick="changeMonth(1)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Month Pills 1..12 -->
+                    <div class="flex flex-wrap gap-1.5" id="month-pills-container">
+                        <!-- Month 1-12 buttons -->
+                    </div>
+                </div>
+
+                <!-- Monthly Summary & Progress Bar -->
+                <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4 pt-5 border-t border-slate-100">
+                    <div class="lg:col-span-2 space-y-1.5">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Target Utama Bulan Ini</h4>
+                        <p id="monthly-goal-summary" class="text-sm text-slate-700 leading-relaxed font-medium">
+                            Menguasai sistem penulisan Hangul & batchim dalam 2 minggu pertama, lalu menghafal 30 frasa bertahan hidup dan mulai menulis 3 kalimat setiap hari pada 2 minggu berikutnya.
+                        </p>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 flex flex-col justify-center">
+                        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                            <span class="text-slate-600">Konsistensi Bulan Ini</span>
+                            <span id="monthly-percent-text" class="text-brand-600 text-sm">0% (0/30 Hari)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="monthly-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 30-Day Consistency Heatmap Calendar -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Kalender Heatmap Konsistensi (30 Hari)</h3>
+                        <p class="text-xs text-slate-500">Klik kotak hari mana saja untuk membuka dan mengisi aktivitas hari tersebut</p>
+                    </div>
+                    <!-- Legend -->
+                    <div class="flex items-center gap-3 text-xs text-slate-500">
+                        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-100 border border-slate-200 inline-block"></span> Belum</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-amber-200 border border-amber-300 inline-block"></span> Sebagian</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> Selesai Penuh</span>
+                    </div>
+                </div>
+
+                <div id="monthly-heatmap-grid" class="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-10 gap-3">
+                    <!-- 30 Day Heatmap Cells rendered dynamically -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: ROADMAP 12 BULAN (5 FASE SISTEMATIS)               -->
+        <!-- ========================================================= -->
+        <section id="view-roadmap" class="hidden space-y-6">
+            
+            <!-- Roadmap Header Banner -->
+            <div class="bg-gradient-to-br from-brand-700 via-brand-600 to-indigo-700 rounded-2xl p-6 sm:p-8 text-white shadow-md">
+                <div class="max-w-3xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-bold tracking-wide mb-3">KURIKULUM AKSELERASI (MAJU 1 MINGGU • SKIP HANGEUL DASAR)</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Peta Jalan Kefasihan Bahasa Korea 12 Bulan</h2>
+                    <p class="text-brand-100 text-sm sm:text-base leading-relaxed">
+                        Karena Anda sudah bisa membaca Hangeul dasar, Minggu 1 lama dilewati! Minggu 1 kini fokus pada <strong>Konsonan Ganda, Vokal Rangkap & Batchim (4 hari saja + 3 hari review)</strong>, lalu seluruh tahapan maju 1 minggu lebih cepat.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 5 Phases Timeline Cards -->
+            <div id="roadmap-phases-container" class="space-y-5">
+                <!-- Rendered dynamically from PHASE_DATA -->
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 py-5 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+            <p><strong>12-Month Korean Fluency Tracker</strong> • 매일 조금씩, 꾸준히 하면 반드시 할 수 있어요! (Sedikit demi sedikit setiap hari, pasti bisa!)</p>
+            <p>Data tersimpan otomatis di browser Anda (LocalStorage).</p>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT LOGIC & STATE MANAGEMENT                       -->
+    <!-- ========================================================= -->
+    <script>
+        /**
+         * KURIKULUM 5 FASE & 52 MINGGU (MAJU 1 MINGGU - SKIP HANGEUL DASAR)
+         * - Minggu 1 (Hari 1-7): Hari 1-4 Konsonan Ganda, Vokal Rangkap & Batchim; Hari 5-7 Review & Penguatan Membaca.
+         * - Minggu 2-3 (Hari 8-21): 30 Frasa Bertahan Hidup + Menulis 3 Kalimat Harian.
+         * - Minggu 4 (Hari 22-30) & Bulan 2-3 (Hari 31-90): Fase 2 (5 kata baru/hari, Jurnal 3-5 kalimat, Baca 1 bab Webtoon).
+         * - Bulan 4-6 (Hari 91-180): Fase 3 (Podcast 5 menit, Shadowing 5 kalimat, Voice Note 1 menit).
+         * - Bulan 7-9 (Hari 181-270): Fase 4 (Dialog terstruktur, Jurnal 5-10 kalimat, Voice Note 2 menit).
+         * - Bulan 10-12 (Hari 271-360): Fase 5 (Nonton tanpa subtitel, Jurnal tanpa penerjemah, AI Chatbot 5 menit/hari).
+         */
+        const PHASES_CONFIG = [
+            {
+                id: 1,
+                title: "Fase 1: Membangun Fondasi (Dipercepat)",
+                period: "Bulan 1 • Minggu 1 – 3 (Hari 1 – 21)",
+                startDay: 1,
+                endDay: 21,
+                color: "indigo",
+                summary: "Hangeul dasar dilewati! Minggu 1 fokus 4 hari pada Konsonan Ganda, Vokal Rangkap & Batchim (+3 hari review), lalu Minggu 2–3 menghafal 30 frasa bertahan hidup & menulis 3 kalimat setiap hari.",
+                tip: "Untuk 4 hari pertama, latih perbedaan bunyi konsonan biasa vs ganda (ㄱ-ㄲ, ㄷ-ㄸ, ㅂ-ㅃ, ㅅ-ㅆ, ㅈ-ㅉ) dan aturan pelafalan Batchim sebelum lanjut ke 30 frasa di Minggu 2.",
+                journalTarget: 3,
+                vocabTargetText: "Hari 1–4: Latihan Batchim & Vokal Rangkap • Minggu 2–3: 30 Frasa Bertahan Hidup",
+                milestones: [
+                    "Minggu 1 (Hari 1–4): Konsonan Ganda (쌍자음), Vokal Rangkap (이중모음) & Aturan Konsonan Akhir/Batchim (받침) dalam 4 hari.",
+                    "Minggu 1 (Hari 5–7): Review menyeluruh pelafalan Batchim & latihan membaca lancar sebelum masuk Minggu 2.",
+                    "Minggu 2 (Hari 8–14): Menghafal 15 frasa bertahan hidup pertama & mulai menulis 3 kalimat sederhana setiap hari.",
+                    "Minggu 3 (Hari 15–21): Melengkapi 30 frasa bertahan hidup & rutin menulis 3 kalimat harian."
+                ]
+            },
+            {
+                id: 2,
+                title: "Fase 2: Kosakata & Menulis (Maju 1 Minggu)",
+                period: "Minggu 4 Bulan 1 – Bulan 3 (Hari 22 – 90)",
+                startDay: 22,
+                endDay: 90,
+                color: "sky",
+                summary: "Mulai lebih awal di Minggu 4! Mempelajari 5 kata baru setiap hari, menulis buku harian (3–5 kalimat), serta membaca 1 bab webtoon atau artikel ringan setiap hari.",
+                tip: "Saat membaca webtoon, jangan terjemahkan setiap kata. Tangkap konteks dari gambar dan catat maksimal 5 kata baru yang paling sering muncul.",
+                journalTarget: 4,
+                vocabTargetText: "Pelajari & catat 5 kata baru setiap hari (Total ~340 kata)",
+                milestones: [
+                    "Mulai Minggu 4 (Hari ke-22): Menambah 5 kosakata baru setiap hari ke Bank Kosakata & mengulanginya lewat Flashcard.",
+                    "Menulis buku harian rutin 3–5 kalimat menggunakan partikel dasar (은/는, 이/가, 을/를, 에/에서).",
+                    "Membaca 1 bab webtoon Korea (Naver Webtoon) atau artikel pendek setiap hari untuk melatih kecepatan baca Hangul."
+                ]
+            },
+            {
+                id: 3,
+                title: "Fase 3: Mendengar & Berbicara",
+                period: "Bulan 4 – 6 (Minggu 13 – 24 • Hari 91 – 180)",
+                startDay: 91,
+                endDay: 180,
+                color: "emerald",
+                summary: "Mendengarkan podcast bahasa Korea 5 menit, meniru 5 kalimat penutur asli (shadowing) setiap hari, dan merekam voice note 1 menit.",
+                tip: "Saat melakukan shadowing, tiru intonasi, jeda napas, dan emosi penutur asli persis seperti aktor yang meniru dialog.",
+                journalTarget: 5,
+                vocabTargetText: "Catat 5 kalimat shadowing / ekspresi lisan dari podcast",
+                milestones: [
+                    "Mendengarkan podcast Korea ramah pemula (seperti TTMIK / SpongeMind / Choisusu) selama 5 menit setiap hari.",
+                    "Teknik Shadowing: Mengulang & meniru pelafalan 5 kalimat penutur asli secara akurat.",
+                    "Merekam Voice Note berdurasi 1 menit di ponsel Anda menceritakan hari Anda tanpa membaca teks."
+                ]
+            },
+            {
+                id: 4,
+                title: "Fase 4: Kefasihan Percakapan & Tata Bahasa",
+                period: "Bulan 7 – 9 (Minggu 25 – 36 • Hari 181 – 270)",
+                startDay: 181,
+                endDay: 270,
+                color: "amber",
+                summary: "Mengikuti dialog terstruktur, memperpanjang entri buku harian menjadi 5–10 kalimat, dan meningkatkan durasi voice note menjadi 2 menit.",
+                tip: "Mulailah menggabungkan kalimat pendek menjadi kalimat majemuk menggunakan kata hubung seperti -고 (dan), -지만 (tetapi), -아서/어서 (karena).",
+                journalTarget: 7,
+                vocabTargetText: "Catat pola tata bahasa & ekspresi percakapan baru",
+                milestones: [
+                    "Mempelajari & mempraktikkan dialog percakapan terstruktur (memesan makanan, bertanya arah, berpendapat).",
+                    "Memperpanjang buku harian menjadi 5–10 kalimat yang lebih deskriptif dan terhubung.",
+                    "Meningkatkan durasi rekaman Voice Note menjadi 2 menit penuh untuk melatih kelancaran spontan."
+                ]
+            },
+            {
+                id: 5,
+                title: "Fase 5: Pelatihan Berpikir dalam Bahasa Korea",
+                period: "Bulan 10 – 12 (Minggu 37 – 52 • Hari 271 – 360)",
+                startDay: 271,
+                endDay: 360,
+                color: "rose",
+                summary: "Menonton konten Korea tanpa subtitel, menulis buku harian tanpa alat penerjemah, dan berlatih berbicara dengan AI chatbot minimal 5 menit setiap hari.",
+                tip: "Jika lupa satu kata saat menulis atau berbicara dengan AI, jelaskan kata tersebut dengan kosakata Korea sederhana yang sudah Anda tahu!",
+                journalTarget: 8,
+                vocabTargetText: "Catat idiom atau kosakata tingkat lanjut dari tayangan asli",
+                milestones: [
+                    "Menonton vlog, variety show, atau drama Korea selama minimal 10–15 menit TANPA subtitel.",
+                    "Menulis buku harian secara mandiri tanpa membuka kamus atau alat penerjemah.",
+                    "Berlatih percakapan suara/teks dengan AI Chatbot berbahasa Korea selama minimal 5 menit setiap hari."
+                ]
+            }
+        ];
+
+        // Detail Silabus Khusus per Minggu (Maju 1 Minggu)
+        function getWeeklySyllabus(weekNum) {
+            const specificWeeks = {
+                1: {
+                    focus: "Hari 1–4: Konsonan Ganda, Vokal Rangkap & Batchim | Hari 5–7: Review Membaca",
+                    routine: "Hari 1–4 kuasai 双자음, 이중모음 & 받침; Hari 5–7 review pelafalan kata ber-batchim."
+                },
+                2: {
+                    focus: "15 Frasa Bertahan Hidup Pertama & 3 Kalimat Harian (Maju dari Week 3)",
+                    routine: "Hafalkan salam, terima kasih, maaf, angka dasar + tulis 3 kalimat sederhana per hari."
+                },
+                3: {
+                    focus: "30 Frasa Bertahan Hidup Lengkap & 3 Kalimat Harian (Maju dari Week 4)",
+                    routine: "Review total 30 frasa bertahan hidup + konsisten menulis 3 kalimat harian."
+                },
+                4: {
+                    focus: "Awal Fase 2 (Maju 1 Minggu): 5 Kata Baru/Hari + Jurnal 3–5 Kalimat + Webtoon",
+                    routine: "5 kosakata baru/hari + Jurnal 3–5 kalimat + Baca 1 bab webtoon/artikel."
+                }
+            };
+            if (specificWeeks[weekNum]) return specificWeeks[weekNum];
+
+            if (weekNum <= 12) {
+                return {
+                    focus: `Fase 2: Ekspansi Kosakata & Membaca Webtoon (Minggu ke-${weekNum})`,
+                    routine: "5 kata baru/hari + Jurnal 3–5 kalimat + Baca 1 bab webtoon/artikel."
+                };
+            } else if (weekNum <= 24) {
+                return {
+                    focus: `Fase 3: Latihan Telinga & Pelafalan Shadowing (Minggu ke-${weekNum})`,
+                    routine: "Podcast 5 menit + Shadowing 5 kalimat asli + Rekam Voice Note 1 menit."
+                };
+            } else if (weekNum <= 36) {
+                return {
+                    focus: `Fase 4: Struktur Dialog & Kefasihan Berbicara (Minggu ke-${weekNum})`,
+                    routine: "Dialog terstruktur + Jurnal 5–10 kalimat + Rekam Voice Note 2 menit."
+                };
+            } else {
+                return {
+                    focus: `Fase 5: Berpikir Langsung dalam Bahasa Korea (Minggu ke-${weekNum})`,
+                    routine: "Tonton konten tanpa subtitel + Jurnal tanpa penerjemah + Bicara AI 5 menit."
+                };
+            }
+        }
+
+        // Daftar Tugas Checklist Dinamis Berdasarkan Hari (1..360)
+        function getTasksForDay(dayNum) {
+            // MINGGU 1 - HARI 1 s.d. HARI 4: Fokus 4 Hari Konsonan Ganda, Vokal Rangkap & Batchim
+            if (dayNum <= 4) {
+                const dayPlans = {
+                    1: {
+                        t1: 'Hari 1/4: Pelajari & latih 5 Konsonan Ganda (ㄲ, ㄸ, ㅃ, ㅆ, ㅉ)',
+                        s1: 'Bandingkan bunyi tegas (tense) vs konsonan biasa (ㄱ-ㄲ, ㄷ-ㄸ, ㅂ-ㅃ, ㅅ-ㅆ, ㅈ-ㅉ)',
+                        t2: 'Pelajari Vokal Rangkap Grup Y (ㅑ, ㅕ, ㅛ, ㅠ, ㅒ, ㅖ)',
+                        s2: 'Tulis & baca contoh kata seperti 야구, 여자, 요리, 우유, 얘기 dengan suara lantang'
+                    },
+                    2: {
+                        t1: 'Hari 2/4: Pelajari Vokal Rangkap Grup W (ㅘ, ㅙ, ㅚ, ㅝ, ㅞ, ㅟ, ㅢ)',
+                        s1: 'Latih pelafalan kata sehari-hari seperti 사과, 왜, 회사, 뭐, 위, 의사',
+                        t2: 'Pengenalan Batchim (받침) Dasar: 7 Bunyi Akhir (ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ㅇ)',
+                        s2: 'Pahami bahwa konsonan akhir (ㅅ, ㅈ, ㅊ, ㅌ, ㅎ) berubah bunyi menjadi [ㄷ] di akhir suku kata'
+                    },
+                    3: {
+                        t1: 'Hari 3/4: Kuasai Aturan Batchim Ganda (겹받침) & Penghubungan Bunyi (연음)',
+                        s1: 'Contoh: 읽다 [익따], 없다 [업따], 한국어 [한구거], 먹어요 [머거요]',
+                        t2: 'Latihan membaca 15 kata ber-batchim secara cepat tanpa mengeja',
+                        s2: 'Gunakan tombol "+ Materi Batchim & Vokal Rangkap" di Bank Kosakata untuk latihan'
+                    },
+                    4: {
+                        t1: 'Hari 4/4 (Hari Terakhir Materi): Tes Mandiri Semua Vokal Rangkap, Konsonan Ganda & Batchim',
+                        s1: 'Pastikan Anda bisa membaca semua kombinasi suku kata Hangul dengan lancar',
+                        t2: 'Tulis 10 kata yang mengandung batchim & vokal rangkap dari ingatan',
+                        s2: 'Selesai hari ke-4 berarti materi inti Hangul lanjutan Anda tuntas!'
+                    }
+                };
+                const plan = dayPlans[dayNum];
+                return [
+                    { id: 't1', title: plan.t1, subtitle: plan.s1 },
+                    { id: 't2', title: plan.t2, subtitle: plan.s2 },
+                    { id: 't3', title: 'Latihan membaca suara keras (Reading Aloud) minimal 15 menit', subtitle: 'Membiasakan otot lidah & telinga dengan pelafalan Hangul lengkap' }
+                ];
+            }
+
+            // MINGGU 1 - HARI 5 s.d. HARI 7: Review & Penguatan Membaca sebelum masuk Minggu 2
+            if (dayNum <= 7) {
+                return [
+                    { id: 't1', title: `Hari ${dayNum}/7 (Review Minggu 1): Uji kecepatan membaca kalimat Hangul ber-batchim`, subtitle: 'Materi baru 4 hari sudah selesai — hari ini fokus pemantapan & kelancaran baca' },
+                    { id: 't2', title: 'Review kembali catatan Vokal Rangkap & Konsonan Ganda di Flashcard', subtitle: 'Pastikan tidak ada huruf yang tertukar saat dibaca cepat' },
+                    { id: 't3', title: 'Pemanasan: Coba baca 3–5 judul webtoon atau kalimat pendek Korea', subtitle: 'Persiapan masuk ke Minggu 2 (30 Frasa Bertahan Hidup)' }
+                ];
+            }
+
+            // MINGGU 2 - MINGGU 3 (Hari 8 - 21): Maju 1 Minggu -> 30 Frasa Bertahan Hidup & 3 Kalimat Harian
+            if (dayNum <= 21) {
+                const isWeek2 = dayNum <= 14;
+                return [
+                    {
+                        id: 't1',
+                        title: isWeek2
+                            ? 'Hafalkan 2–3 frasa bertahan hidup baru (Target Minggu 2: 15 Frasa pertama)'
+                            : 'Hafalkan 2–3 frasa bertahan hidup lanjutan (Target Minggu 3: Lengkap 30 Frasa)',
+                        subtitle: 'Simpan ke Bank Kosakata & uji dengan mode Kuis Flashcard'
+                    },
+                    { id: 't2', title: 'Tulis 3 kalimat bahasa Korea sederhana tentang aktivitas hari ini', subtitle: 'Gunakan editor Buku Harian di sebelah kanan (target: 3 kalimat)' },
+                    { id: 't3', title: 'Ucapkan semua frasa & kalimat dengan suara lantang (perhatikan Batchim)', subtitle: 'Latih intonasi alami sejak awal' }
+                ];
+            }
+
+            // MINGGU 4 BULAN 1 s.d. AKHIR BULAN 3 (Hari 22 - 90): Fase 2 (Maju 1 Minggu lebih cepat)
+            if (dayNum <= 90) {
+                return [
+                    { id: 't1', title: 'Pelajari 5 kosakata baru hari ini & masukkan ke Bank Kosakata', subtitle: 'Tinjau ulang kosakata kemarin lewat mode Flashcard' },
+                    { id: 't2', title: 'Tulis Buku Harian sebanyak 3–5 kalimat bahasa Korea', subtitle: 'Latih penggunaan partikel dasar (은/는, 이/가, 을/를) & akhiran -아요/어요' },
+                    { id: 't3', title: 'Baca 1 bab webtoon Korea atau 1 artikel pendek', subtitle: 'Fokus memahami alur cerita tanpa menerjemahkan kata per kata' }
+                ];
+            }
+
+            // BULAN 4 - 6 (Hari 91 - 180): Fase 3
+            if (dayNum <= 180) {
+                return [
+                    { id: 't1', title: 'Dengarkan podcast bahasa Korea selama 5 menit', subtitle: 'Gunakan Timer 5 Menit untuk melatih fokus pendengaran' },
+                    { id: 't2', title: 'Lakukan Shadowing: Tiru 5 kalimat penutur asli persis intonasinya', subtitle: 'Catat 5 kalimat tersebut di Bank Kosakata/Frasa' },
+                    { id: 't3', title: 'Rekam Voice Note berdurasi 1 menit dalam bahasa Korea', subtitle: 'Gunakan Timer 1 Menit & ceritakan topik bebas tanpa teks' }
+                ];
+            }
+
+            // BULAN 7 - 9 (Hari 181 - 270): Fase 4
+            if (dayNum <= 270) {
+                return [
+                    { id: 't1', title: 'Pelajari & praktikkan 1 dialog percakapan terstruktur', subtitle: 'Perhatikan pola tata bahasa penghubung & tingkat kesopanan' },
+                    { id: 't2', title: 'Tulis Buku Harian lebih panjang (5–10 kalimat terhubung)', subtitle: 'Ceritakan opini, rencana, atau pengalaman detail hari ini' },
+                    { id: 't3', title: 'Rekam Voice Note berdurasi 2 menit penuh', subtitle: 'Gunakan Timer 2 Menit untuk melatih kelancaran berbicara' }
+                ];
+            }
+
+            // BULAN 10 - 12 (Hari 271 - 360): Fase 5
+            return [
+                { id: 't1', title: 'Tonton konten Korea (vlog/acara/drama) TANPA subtitel', subtitle: 'Latih otak menangkap makna langsung dari konteks & audio' },
+                { id: 't2', title: 'Tulis Buku Harian secara mandiri TANPA alat penerjemah', subtitle: 'Gunakan kosakata yang sudah dikuasai untuk menjelaskan ide' },
+                { id: 't3', title: 'Berlatih berbicara dengan AI Chatbot minimal 5 menit', subtitle: 'Gunakan Timer 5 Menit untuk simulasi percakapan nyata' }
+            ];
+        }
+
+        // Helper mendapatkan objek Fase berdasarkan nomor hari (1..360)
+        function getPhaseForDay(dayNum) {
+            if (dayNum <= 21) return PHASES_CONFIG[0]; // Minggu 1-3 (Hari 1-21)
+            if (dayNum <= 90) return PHASES_CONFIG[1]; // Minggu 4 - Bulan 3 (Hari 22-90)
+            if (dayNum <= 180) return PHASES_CONFIG[2]; // Bulan 4-6
+            if (dayNum <= 270) return PHASES_CONFIG[3]; // Bulan 7-9
+            return PHASES_CONFIG[4]; // Bulan 10-12
+        }
+
+        // =========================================================
+        // APPLICATION STATE (PERSISTED IN LOCALSTORAGE)
+        // =========================================================
+        const STORAGE_KEY = 'korean_fluency_tracker_v2';
+
+        let appState = {
+            currentDay: 1,
+            selectedWeek: 1,
+            selectedMonth: 1,
+            startDate: new Date().toISOString().split('T')[0], // YYYY-MM-DD
+            daysData: {}, // { [dayNum]: { tasks: { t1: true }, completed: false } }
+            journals: [], // [{ id, day, dateStr, text, translation, sentenceCount }]
+            vocab: [],    // [{ id, day, kr, idMeaning, example }]
+            weeklyReflections: {} // { [weekNum]: "text" }
+        };
+
+        // Load state from localStorage
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed };
+                }
+            } catch (e) {
+                console.error("Gagal memuat data dari localStorage:", e);
+            }
+        }
+
+        // Save state to localStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                updateGlobalStats();
+            } catch (e) {
+                console.error("Gagal menyimpan data:", e);
+            }
+        }
+
+        // =========================================================
+        // NAVIGATION & TAB SWITCHING
+        // =========================================================
+        function switchTab(tabName) {
+            const tabs = ['daily', 'weekly', 'monthly', 'roadmap'];
+            tabs.forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const btnEl = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    viewEl.classList.remove('hidden');
+                    btnEl.classList.remove('border-transparent', 'text-slate-500', 'font-semibold');
+                    btnEl.classList.add('border-brand-600', 'text-brand-600', 'font-bold');
+                } else {
+                    viewEl.classList.add('hidden');
+                    btnEl.classList.remove('border-brand-600', 'text-brand-600', 'font-bold');
+                    btnEl.classList.add('border-transparent', 'text-slate-500', 'font-semibold');
+                }
+            });
+
+            if (tabName === 'daily') renderDailyView();
+            if (tabName === 'weekly') {
+                appState.selectedWeek = Math.min(52, Math.ceil(appState.currentDay / 7));
+                renderWeeklyView();
+            }
+            if (tabName === 'monthly') {
+                appState.selectedMonth = Math.min(12, Math.ceil(appState.currentDay / 30));
+                renderMonthlyView();
+            }
+            if (tabName === 'roadmap') renderRoadmapView();
+            
+            lucide.createIcons();
+        }
+
+        // =========================================================
+        // GLOBAL GAMIFICATION STATS (STREAK, DAYS, VOCAB, JOURNALS)
+        // =========================================================
+        function updateGlobalStats() {
+            // Total Days Completed
+            let completedCount = 0;
+            for (let d = 1; d <= 360; d++) {
+                if (appState.daysData[d]?.completed) completedCount++;
+            }
+
+            // Calculate Streak (consecutive completed days up to highest completed day or currentDay)
+            let streak = 0;
+            // Find the latest completed day
+            let lastCompletedDay = 0;
+            for (let d = 360; d >= 1; d--) {
+                if (appState.daysData[d]?.completed) {
+                    lastCompletedDay = d;
+                    break;
+                }
+            }
+            if (lastCompletedDay > 0) {
+                for (let d = lastCompletedDay; d >= 1; d--) {
+                    if (appState.daysData[d]?.completed) {
+                        streak++;
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            document.getElementById('stat-streak').textContent = streak;
+            document.getElementById('stat-days').textContent = `${completedCount}/360`;
+            document.getElementById('stat-vocab').textContent = appState.vocab.length;
+            document.getElementById('stat-journals').textContent = appState.journals.length;
+        }
+
+        // Helper format tanggal kalender asli berdasarkan startDate + (dayNum - 1)
+        function getFormattedCalendarDate(dayNum) {
+            if (!appState.startDate) return '';
+            const base = new Date(appState.startDate + 'T00:00:00');
+            if (isNaN(base.getTime())) return '';
+            base.setDate(base.getDate() + (dayNum - 1));
+            return base.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        // =========================================================
+        // DAILY VIEW RENDERING & INTERACTIONS
+        // =========================================================
+        function renderDailyView() {
+            const day = appState.currentDay;
+            const month = Math.min(12, Math.ceil(day / 30));
+            const week = Math.min(52, Math.ceil(day / 7));
+            const phase = getPhaseForDay(day);
+            const syllabus = getWeeklySyllabus(week);
+            const tasks = getTasksForDay(day);
+
+            // Ensure day record exists
+            if (!appState.daysData[day]) {
+                appState.daysData[day] = { tasks: {}, completed: false };
+            }
+            const dayRecord = appState.daysData[day];
+
+            // Header Info
+            document.getElementById('daily-title').textContent = `Hari ke-${day}`;
+            const dayInWeek = ((day - 1) % 7) + 1;
+            const week1Tag = week === 1 ? (day <= 4 ? ' • Materi 4 Hari Utama' : ' • Review Hari 5–7') : '';
+            document.getElementById('daily-badge-meta').textContent = `Bulan ${month} • Minggu ${week} (Hari ${dayInWeek}/7${week1Tag})`;
+            const calDate = getFormattedCalendarDate(day);
+            document.getElementById('daily-real-date').textContent = calDate ? `(${calDate})` : '';
+            document.getElementById('daily-weekly-focus').textContent = `Fokus Minggu Ini: ${syllabus.focus}`;
+            document.getElementById('daily-phase-pill').textContent = phase.title;
+            document.getElementById('daily-phase-tip').textContent = phase.tip;
+
+            // Render Quick Day-of-Week Strip (Hari 1..7 in current week)
+            const weekStartDay = (week - 1) * 7 + 1;
+            const weekEndDay = Math.min(360, week * 7);
+            const stripLabel = document.getElementById('daily-week-strip-label');
+            stripLabel.textContent = week === 1
+                ? 'Minggu 1 (H1–H4: Konsonan Ganda/Vokal Rangkap/Batchim • H5–H7: Review):'
+                : `Navigasi Cepat Minggu ke-${week} (Hari ${weekStartDay}–${weekEndDay}):`;
+
+            const stripContainer = document.getElementById('daily-week-strip');
+            stripContainer.innerHTML = '';
+            for (let d = weekStartDay; d <= weekEndDay; d++) {
+                const isDone = !!appState.daysData[d]?.completed;
+                const isSelected = d === day;
+                const subTag = (week === 1) ? (d <= 4 ? 'Inti' : 'Rev') : '';
+                const btn = document.createElement('button');
+                btn.onclick = () => openSpecificDay(d);
+                btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold border transition flex items-center gap-1 ${
+                    isSelected
+                        ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                        : isDone
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-brand-300'
+                }`;
+                btn.innerHTML = `<span>H${d}</span>${subTag ? `<span class="text-[9px] opacity-80">(${subTag})</span>` : ''}${isDone && !isSelected ? '<span>✓</span>' : ''}`;
+                stripContainer.appendChild(btn);
+            }
+
+            // Journal & Vocab targets text
+            document.getElementById('journal-target-desc').textContent = day <= 7
+                ? 'Opsional di Minggu 1 (fokus Batchim), wajib mulai Minggu 2 (3 kalimat/hari)'
+                : `Target fase ini: Tulis minimal ${phase.journalTarget} kalimat dalam Bahasa Korea`;
+            document.getElementById('vocab-target-desc').textContent = `Target: ${phase.vocabTargetText}`;
+            updateSentenceCounter();
+
+            // Render Tasks Checklist
+            const tasksContainer = document.getElementById('daily-tasks-list');
+            tasksContainer.innerHTML = '';
+            let checkedCount = 0;
+
+            tasks.forEach(task => {
+                const isChecked = !!dayRecord.tasks[task.id];
+                if (isChecked) checkedCount++;
+
+                const itemEl = document.createElement('label');
+                itemEl.className = `flex items-start gap-3.5 p-3.5 rounded-xl border transition cursor-pointer select-none ${
+                    isChecked 
+                        ? 'bg-emerald-50/60 border-emerald-200 text-slate-500' 
+                        : 'bg-white border-slate-200/90 hover:border-brand-300 hover:bg-slate-50/60 text-slate-800'
+                }`;
+                itemEl.innerHTML = `
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleDailyTask('${task.id}')" class="mt-1 w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 cursor-pointer">
+                    <div class="flex-1">
+                        <p class="text-sm font-bold leading-snug ${isChecked ? 'line-through text-slate-400' : 'text-slate-800'}">${task.title}</p>
+                        <p class="text-xs mt-0.5 ${isChecked ? 'text-slate-400' : 'text-slate-500'}">${task.subtitle}</p>
+                    </div>
+                `;
+                tasksContainer.appendChild(itemEl);
+            });
+
+            // Progress Bar
+            const pct = Math.round((checkedCount / tasks.length) * 100);
+            document.getElementById('daily-progress-text').textContent = `${pct}% Selesai (${checkedCount}/${tasks.length} Tugas)`;
+            document.getElementById('daily-progress-bar').style.width = `${pct}%`;
+
+            // Complete Day Button State
+            const completeBtn = document.getElementById('btn-complete-day');
+            const completeBtnText = document.getElementById('btn-complete-day-text');
+            if (dayRecord.completed) {
+                completeBtn.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition shadow-sm bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200";
+                completeBtnText.textContent = "Hari Selesai ✓";
+            } else {
+                completeBtn.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white";
+                completeBtnText.textContent = "Tandai Hari Selesai";
+            }
+
+            renderJournalHistory();
+            renderVocabList();
+            lucide.createIcons();
+        }
+
+        function changeDay(delta) {
+            const next = appState.currentDay + delta;
+            if (next >= 1 && next <= 360) {
+                appState.currentDay = next;
+                saveState();
+                renderDailyView();
+            }
+        }
+
+        function openSpecificDay(dayNum) {
+            appState.currentDay = Math.max(1, Math.min(360, dayNum));
+            saveState();
+            switchTab('daily');
+        }
+
+        function toggleDailyTask(taskId) {
+            const day = appState.currentDay;
+            if (!appState.daysData[day]) appState.daysData[day] = { tasks: {}, completed: false };
+            
+            const currentVal = !!appState.daysData[day].tasks[taskId];
+            appState.daysData[day].tasks[taskId] = !currentVal;
+
+            // Auto-complete day if all tasks are checked
+            const tasks = getTasksForDay(day);
+            const allChecked = tasks.every(t => !!appState.daysData[day].tasks[t.id]);
+            if (allChecked && !appState.daysData[day].completed) {
+                appState.daysData[day].completed = true;
+                showToast(`Luar biasa! Semua misi Hari ke-${day} selesai! 🎉`, 'success');
+            }
+
+            saveState();
+            renderDailyView();
+        }
+
+        function toggleDayComplete() {
+            const day = appState.currentDay;
+            if (!appState.daysData[day]) appState.daysData[day] = { tasks: {}, completed: false };
+            
+            const newState = !appState.daysData[day].completed;
+            appState.daysData[day].completed = newState;
+
+            // If marked completed, also check all tasks
+            if (newState) {
+                const tasks = getTasksForDay(day);
+                tasks.forEach(t => { appState.daysData[day].tasks[t.id] = true; });
+                showToast(`Hari ke-${day} ditandai selesai! Pertahankan streak Anda! 🔥`, 'success');
+            }
+
+            saveState();
+            renderDailyView();
+        }
+
+        // =========================================================
+        // JOURNAL & AUTO SENTENCE COUNTER
+        // =========================================================
+        function countKoreanSentences(text) {
+            const trimmed = text.trim();
+            if (!trimmed) return 0;
+            // Split by sentence-ending punctuation (. ? ! 。) or newlines
+            const segments = trimmed
+                .split(/[.?!。\n]+/)
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+            return segments.length;
+        }
+
+        function updateSentenceCounter() {
+            const text = document.getElementById('journal-input').value;
+            const count = countKoreanSentences(text);
+            const phase = getPhaseForDay(appState.currentDay);
+            const target = phase.journalTarget;
+
+            const badge = document.getElementById('sentence-counter-badge');
+            badge.textContent = `${count} / ${target} Kalimat`;
+
+            if (count >= target) {
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200";
+            } else if (count > 0) {
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200";
+            } else {
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700";
+            }
+        }
+
+        function saveJournalEntry() {
+            const textInput = document.getElementById('journal-input');
+            const transInput = document.getElementById('journal-translation-input');
+            const text = textInput.value.trim();
+
+            if (!text) {
+                showToast("Tulis minimal 1 kalimat bahasa Korea terlebih dahulu.", "warning");
+                return;
+            }
+
+            const sentenceCount = countKoreanSentences(text);
+            const entry = {
+                id: Date.now(),
+                day: appState.currentDay,
+                dateStr: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+                text: text,
+                translation: transInput.value.trim(),
+                sentenceCount: sentenceCount
+            };
+
+            appState.journals.unshift(entry);
+            textInput.value = '';
+            transInput.value = '';
+            updateSentenceCounter();
+            saveState();
+            renderJournalHistory();
+            showToast(`Jurnal Hari ke-${appState.currentDay} (${sentenceCount} kalimat) tersimpan!`, "success");
+        }
+
+        function deleteJournalEntry(id) {
+            appState.journals = appState.journals.filter(j => j.id !== id);
+            saveState();
+            renderJournalHistory();
+            showToast("Entri jurnal dihapus.", "info");
+        }
+
+        function renderJournalHistory() {
+            const container = document.getElementById('journal-history-list');
+            const countEl = document.getElementById('journal-history-count');
+            countEl.textContent = `${appState.journals.length} entri`;
+
+            if (appState.journals.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic py-2">Belum ada riwayat jurnal. Mulai tulis kalimat pertama Anda di atas!</p>`;
+                return;
+            }
+
+            container.innerHTML = appState.journals.map(entry => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 group relative">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Hari ke-${entry.day}</span>
+                            <span class="text-[11px] text-slate-400">${entry.dateStr} • ${entry.sentenceCount} kalimat</span>
+                        </div>
+                        <button onclick="deleteJournalEntry(${entry.id})" class="text-slate-300 hover:text-rose-500 transition p-1" title="Hapus">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm text-slate-800 hangul-text whitespace-pre-line leading-relaxed">${escapeHTML(entry.text)}</p>
+                    ${entry.translation ? `<p class="text-xs text-slate-500 mt-1 italic">${escapeHTML(entry.translation)}</p>` : ''}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // =========================================================
+        // VOCABULARY BANK & FLASHCARD QUIZ
+        // =========================================================
+        let currentFlashcardIndex = 0;
+        let isFlashcardFlipped = false;
+
+        function addVocabItem(e) {
+            e.preventDefault();
+            const krInput = document.getElementById('vocab-kr');
+            const idInput = document.getElementById('vocab-id');
+            const exInput = document.getElementById('vocab-ex');
+
+            const kr = krInput.value.trim();
+            const idMeaning = idInput.value.trim();
+            const example = exInput.value.trim();
+
+            if (!kr || !idMeaning) return;
+
+            appState.vocab.unshift({
+                id: Date.now(),
+                day: appState.currentDay,
+                kr,
+                idMeaning,
+                example
+            });
+
+            krInput.value = '';
+            idInput.value = '';
+            exInput.value = '';
+
+            saveState();
+            renderVocabList();
+            showToast(`"${kr}" ditambahkan ke Bank Kosakata!`, "success");
+        }
+
+        function deleteVocabItem(id) {
+            appState.vocab = appState.vocab.filter(v => v.id !== id);
+            saveState();
+            renderVocabList();
+        }
+
+        function seedBatchimPractice() {
+            const batchimItems = [
+                { kr: "쌍자음: 까, 따, 빠, 싸, 짜", idMeaning: "Konsonan Ganda (Bunyi Tegas/Tense)", example: "오빠 (kakak laki-laki), 아저씨 (paman), 짜다 (asin)" },
+                { kr: "이중모음: ㅘ, ㅝ, ㅚ, ㅟ, ㅢ", idMeaning: "Vokal Rangkap (W & UI)", example: "사과 (apel), 뭐 (apa), 회사 (perusahaan), 의사 (dokter)" },
+                { kr: "받침 [ㄷ]: ㅅ, ㅆ, ㅈ, ㅊ, ㅌ, ㅎ", idMeaning: "Aturan Batchim berbunyi [ㄷ] di akhir", example: "옷 [옫] (baju), 꽃 [꼳] (bunga), 있다 [읻따] (ada)" },
+                { kr: "연음 법칙: 한국어 [한구거]", idMeaning: "Penghubungan Bunyi Batchim ke vokal ㅇ", example: "먹어요 [머거요] (makan), 이름이 [이르미] (nama)" },
+                { kr: "겹받침: 읽다 [익따] / 없다 [업따]", idMeaning: "Batchim Ganda (2 Konsonan di bawah)", example: "책을 읽어요 [일거요] (membaca buku)" },
+                { kr: "비음화: 감사합니다 [감사함니다]", idMeaning: "Asimilasi Sengau (ㅂ + ㄴ -> ㅁ + ㄴ)", example: "입니다 [임니다], 학생입니다 [학생임니다]" }
+            ];
+
+            batchimItems.forEach((item, idx) => {
+                appState.vocab.push({
+                    id: Date.now() + idx,
+                    day: appState.currentDay,
+                    kr: item.kr,
+                    idMeaning: item.idMeaning,
+                    example: item.example
+                });
+            });
+
+            saveState();
+            renderVocabList();
+            showToast("Materi Konsonan Ganda, Vokal Rangkap & Batchim dimuat!", "success");
+        }
+
+        function seedStarterPhrases() {
+            const starters = [
+                { kr: "안녕하세요", idMeaning: "Halo / Apa kabar", example: "안녕하세요, 만나서 반가워요." },
+                { kr: "감사합니다", idMeaning: "Terima kasih", example: "도와주셔서 감사합니다." },
+                { kr: "죄송합니다", idMeaning: "Maaf (formal)", example: "늦어서 죄송합니다." },
+                { kr: "잠시만요", idMeaning: "Permisi / Sebentar ya", example: "잠시만요, 지나갈게요." },
+                { kr: "이거 얼마예요?", idMeaning: "Ini harganya berapa?", example: "사장님, 이거 얼마예요?" },
+                { kr: "화장실이 어디예요?", idMeaning: "Toilet di sebelah mana?", example: "실례지만 화장실이 어디예요?" },
+                { kr: "괜찮아요", idMeaning: "Tidak apa-apa / Oke", example: "네, 저는 괜찮아요." },
+                { kr: "잘 먹겠습니다", idMeaning: "Selamat makan (sebelum makan)", example: "맛있겠다! 잘 먹겠습니다." },
+                { kr: "천천히 말해 주세요", idMeaning: "Tolong bicara perlahan", example: "잘 못 들었어요. 천천히 말해 주세요." },
+                { kr: "한국어를 공부하고 있어요", idMeaning: "Saya sedang belajar bahasa Korea", example: "저는 매일 한국어를 공부하고 있어요." }
+            ];
+
+            starters.forEach((item, idx) => {
+                appState.vocab.push({
+                    id: Date.now() + idx,
+                    day: appState.currentDay,
+                    kr: item.kr,
+                    idMeaning: item.idMeaning,
+                    example: item.example
+                });
+            });
+
+            saveState();
+            renderVocabList();
+            showToast("10 Frasa Bertahan Hidup Dasar berhasil dimuat!", "success");
+        }
+
+        function renderVocabList() {
+            const container = document.getElementById('vocab-items-container');
+            const starterBanner = document.getElementById('vocab-starter-banner');
+
+            if (appState.vocab.length === 0) {
+                starterBanner.classList.remove('hidden');
+                container.innerHTML = `<p class="text-xs text-slate-400 italic py-4 text-center">Bank kosakata masih kosong. Tambahkan kata/frasa baru di atas.</p>`;
+                return;
+            }
+
+            starterBanner.classList.add('hidden');
+            container.innerHTML = appState.vocab.map(item => `
+                <div class="py-2.5 flex items-center justify-between gap-3 group">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-baseline gap-2">
+                            <span class="font-bold text-slate-900 text-sm sm:text-base hangul-text">${escapeHTML(item.kr)}</span>
+                            <span class="text-xs sm:text-sm text-brand-700 font-semibold">— ${escapeHTML(item.idMeaning)}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">H-${item.day}</span>
+                        </div>
+                        ${item.example ? `<p class="text-xs text-slate-500 hangul-text mt-0.5 truncate">${escapeHTML(item.example)}</p>` : ''}
+                    </div>
+                    <button onclick="deleteVocabItem(${item.id})" class="p-1.5 text-slate-300 hover:text-rose-500 rounded-lg transition" title="Hapus Kata">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function setVocabMode(mode) {
+            const listPanel = document.getElementById('vocab-list-panel');
+            const fcPanel = document.getElementById('vocab-flashcard-panel');
+            const listBtn = document.getElementById('vocab-mode-list-btn');
+            const fcBtn = document.getElementById('vocab-mode-flashcard-btn');
+
+            if (mode === 'list') {
+                listPanel.classList.remove('hidden');
+                fcPanel.classList.add('hidden');
+                listBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition";
+                fcBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition flex items-center gap-1";
+            } else {
+                listPanel.classList.add('hidden');
+                fcPanel.classList.remove('hidden');
+                fcBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition flex items-center gap-1";
+                listBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition";
+                currentFlashcardIndex = 0;
+                isFlashcardFlipped = false;
+                renderFlashcard();
+            }
+        }
+
+        function renderFlashcard() {
+            const emptyState = document.getElementById('flashcard-empty-state');
+            const activeArea = document.getElementById('flashcard-active-area');
+
+            if (appState.vocab.length === 0) {
+                emptyState.classList.remove('hidden');
+                activeArea.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            activeArea.classList.remove('hidden');
+
+            if (currentFlashcardIndex >= appState.vocab.length) currentFlashcardIndex = 0;
+            if (currentFlashcardIndex < 0) currentFlashcardIndex = appState.vocab.length - 1;
+
+            const card = appState.vocab[currentFlashcardIndex];
+            document.getElementById('flashcard-counter').textContent = `Kartu ${currentFlashcardIndex + 1} dari ${appState.vocab.length}`;
+            document.getElementById('fc-front-text').textContent = card.kr;
+            document.getElementById('fc-back-meaning').textContent = card.idMeaning;
+            document.getElementById('fc-back-example').textContent = card.example || '(Tidak ada contoh kalimat)';
+
+            const inner = document.getElementById('flashcard-inner');
+            if (isFlashcardFlipped) {
+                inner.classList.add('rotate-y-180');
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+        }
+
+        function flipFlashcard() {
+            isFlashcardFlipped = !isFlashcardFlipped;
+            renderFlashcard();
+        }
+
+        function nextFlashcard() {
+            isFlashcardFlipped = false;
+            currentFlashcardIndex = (currentFlashcardIndex + 1) % appState.vocab.length;
+            renderFlashcard();
+        }
+
+        function prevFlashcard() {
+            isFlashcardFlipped = false;
+            currentFlashcardIndex = (currentFlashcardIndex - 1 + appState.vocab.length) % appState.vocab.length;
+            renderFlashcard();
+        }
+
+        function shuffleFlashcards() {
+            isFlashcardFlipped = false;
+            currentFlashcardIndex = Math.floor(Math.random() * appState.vocab.length);
+            renderFlashcard();
+            showToast("Kartu diacak!", "info");
+        }
+
+        // =========================================================
+        // PRACTICE TIMER (PODCAST / VOICE NOTE / AI SPEAKING)
+        // =========================================================
+        let timerTotalSeconds = 300;
+        let timerRemainingSeconds = 300;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        function setTimerPreset(seconds, label) {
+            pauseTimer();
+            timerTotalSeconds = seconds;
+            timerRemainingSeconds = seconds;
+            document.getElementById('timer-label').textContent = label;
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(timerRemainingSeconds / 60).toString().padStart(2, '0');
+            const secs = (timerRemainingSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+
+            const pct = timerTotalSeconds > 0 ? (timerRemainingSeconds / timerTotalSeconds) * 100 : 0;
+            document.getElementById('timer-progress').style.width = `${pct}%`;
+
+            const startBtn = document.getElementById('timer-start-btn');
+            if (isTimerRunning) {
+                startBtn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>Jeda</span>`;
+                startBtn.className = "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition shadow-sm";
+            } else {
+                startBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>Mulai</span>`;
+                startBtn.className = "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition shadow-sm";
+            }
+            lucide.createIcons();
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            if (timerRemainingSeconds <= 0) {
+                timerRemainingSeconds = timerTotalSeconds;
+            }
+            isTimerRunning = true;
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                timerRemainingSeconds--;
+                updateTimerUI();
+
+                if (timerRemainingSeconds <= 0) {
+                    pauseTimer();
+                    playTimerChime();
+                    showToast("Waktu latihan selesai! Kerja bagus! 👏", "success");
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isTimerRunning = false;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            updateTimerUI();
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerRemainingSeconds = timerTotalSeconds;
+            updateTimerUI();
+        }
+
+        // Gentle Web Audio API Chime when timer finishes (no external MP3 needed)
+        function playTimerChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15); // A5
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.6);
+            } catch (e) {
+                // Ignore audio block if any
+            }
+        }
+
+        // =========================================================
+        // WEEKLY VIEW RENDERING
+        // =========================================================
+        function initWeekDropdown() {
+            const select = document.getElementById('week-select');
+            select.innerHTML = '';
+            for (let w = 1; w <= 52; w++) {
+                const opt = document.createElement('option');
+                opt.value = w;
+                opt.textContent = `Minggu ke-${w} (Hari ${(w-1)*7 + 1}-${Math.min(360, w*7)})`;
+                select.appendChild(opt);
+            }
+        }
+
+        function renderWeeklyView() {
+            const week = appState.selectedWeek;
+            document.getElementById('week-select').value = week;
+
+            const startDay = (week - 1) * 7 + 1;
+            const endDay = Math.min(360, week * 7);
+            const month = Math.min(12, Math.ceil(startDay / 30));
+            const phase = getPhaseForDay(startDay);
+            const syllabus = getWeeklySyllabus(week);
+
+            document.getElementById('weekly-title').textContent = `Minggu ke-${week}`;
+            document.getElementById('weekly-meta-badge').textContent = `Bulan ${month} • ${phase.title.split(':')[0]}`;
+            document.getElementById('weekly-topic-desc').textContent = `Hari ke-${startDay} sampai Hari ke-${endDay}`;
+            document.getElementById('weekly-curriculum-focus').textContent = syllabus.focus;
+            document.getElementById('weekly-daily-routine').textContent = syllabus.routine;
+
+            const grid = document.getElementById('weekly-days-grid');
+            grid.innerHTML = '';
+
+            let completedDaysInWeek = 0;
+            let totalDaysInWeek = 0;
+
+            for (let d = startDay; d <= endDay; d++) {
+                totalDaysInWeek++;
+                const dayRec = appState.daysData[d] || { tasks: {}, completed: false };
+                const tasks = getTasksForDay(d);
+                const doneTasks = tasks.filter(t => !!dayRec.tasks[t.id]).length;
+                if (dayRec.completed) completedDaysInWeek++;
+
+                const isCurrent = d === appState.currentDay;
+                const calDate = getFormattedCalendarDate(d);
+                const week1Badge = week === 1
+                    ? (d <= 4
+                        ? `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold mb-1.5">4 Hari Inti: Batchim/Rangkap</span>`
+                        : `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold mb-1.5">Review & Baca Lancar</span>`)
+                    : '';
+
+                const card = document.createElement('div');
+                card.onclick = () => openSpecificDay(d);
+                card.className = `p-4 rounded-2xl border cursor-pointer transition flex flex-col justify-between min-h-[165px] ${
+                    dayRec.completed
+                        ? 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-400'
+                        : isCurrent
+                            ? 'bg-brand-50/60 border-brand-400 ring-2 ring-brand-500/20'
+                            : 'bg-white border-slate-200/80 hover:border-brand-300 hover:shadow-sm'
+                }`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold ${dayRec.completed ? 'text-emerald-800' : 'text-slate-900'}">Hari ke-${d}</span>
+                            ${dayRec.completed 
+                                ? `<span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center"><i data-lucide="check" class="w-3 h-3"></i></span>`
+                                : `<span class="w-5 h-5 rounded-full border border-slate-300 bg-slate-50"></span>`
+                            }
+                        </div>
+                        <p class="text-[11px] text-slate-400 mb-1.5">${calDate || `Hari #${d}`}</p>
+                        ${week1Badge}
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between text-[11px] font-semibold mb-1 ${dayRec.completed ? 'text-emerald-700' : 'text-slate-500'}">
+                            <span>Misi</span>
+                            <span>${doneTasks}/${tasks.length}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                            <div class="h-full ${dayRec.completed ? 'bg-emerald-500' : 'bg-brand-500'} rounded-full" style="width: ${Math.round((doneTasks/tasks.length)*100)}%"></div>
+                        </div>
+                        <span class="mt-2.5 inline-block text-[11px] font-bold text-brand-600 hover:underline">Buka Hari →</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            }
+
+            const weekPct = totalDaysInWeek > 0 ? Math.round((completedDaysInWeek / totalDaysInWeek) * 100) : 0;
+            document.getElementById('weekly-progress-bar').style.width = `${weekPct}%`;
+            document.getElementById('weekly-progress-text').textContent = `${completedDaysInWeek}/${totalDaysInWeek} Hari (${weekPct}%)`;
+
+            // Load weekly reflection
+            document.getElementById('weekly-reflection-input').value = appState.weeklyReflections[week] || '';
+            lucide.createIcons();
+        }
+
+        function changeWeek(delta) {
+            const next = appState.selectedWeek + delta;
+            if (next >= 1 && next <= 52) {
+                appState.selectedWeek = next;
+                renderWeeklyView();
+            }
+        }
+
+        function selectWeekFromDropdown(val) {
+            appState.selectedWeek = parseInt(val, 10);
+            renderWeeklyView();
+        }
+
+        function saveWeeklyReflection() {
+            const week = appState.selectedWeek;
+            const val = document.getElementById('weekly-reflection-input').value.trim();
+            appState.weeklyReflections[week] = val;
+            saveState();
+            showToast(`Refleksi Minggu ke-${week} tersimpan!`, "success");
+        }
+
+        // =========================================================
+        // MONTHLY VIEW & 30-DAY HEATMAP RENDERING
+        // =========================================================
+        function renderMonthlyView() {
+            const month = appState.selectedMonth;
+            const startDay = (month - 1) * 30 + 1;
+            const endDay = month * 30;
+            const startWeek = Math.ceil(startDay / 7);
+            const endWeek = Math.min(52, Math.ceil(endDay / 7));
+            const phase = getPhaseForDay(startDay);
+
+            document.getElementById('monthly-title').textContent = `Bulan ke-${month}`;
+            document.getElementById('monthly-phase-badge').textContent = phase.title;
+            document.getElementById('monthly-days-range').textContent = `Hari ke-${startDay} sampai Hari ke-${endDay} (Minggu ${startWeek} – Minggu ${endWeek})`;
+            document.getElementById('monthly-goal-summary').textContent = phase.summary;
+
+            // Render Month Pills 1..12
+            const pillsContainer = document.getElementById('month-pills-container');
+            pillsContainer.innerHTML = '';
+            for (let m = 1; m <= 12; m++) {
+                const btn = document.createElement('button');
+                btn.onclick = () => { appState.selectedMonth = m; renderMonthlyView(); };
+                btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                    m === month 
+                        ? 'bg-brand-600 text-white shadow-sm' 
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`;
+                btn.textContent = `B${m}`;
+                btn.title = `Bulan ke-${m}`;
+                pillsContainer.appendChild(btn);
+            }
+
+            // Render 30-Day Heatmap Grid
+            const heatmapGrid = document.getElementById('monthly-heatmap-grid');
+            heatmapGrid.innerHTML = '';
+            let completedInMonth = 0;
+
+            for (let d = startDay; d <= endDay; d++) {
+                const dayRec = appState.daysData[d] || { tasks: {}, completed: false };
+                const tasks = getTasksForDay(d);
+                const doneTasks = tasks.filter(t => !!dayRec.tasks[t.id]).length;
+
+                if (dayRec.completed) completedInMonth++;
+
+                let cellStyle = 'bg-slate-50 border-slate-200 text-slate-700 hover:border-brand-400';
+                let statusLabel = 'Belum';
+
+                if (dayRec.completed) {
+                    cellStyle = 'bg-emerald-500 border-emerald-600 text-white shadow-sm hover:bg-emerald-600';
+                    statusLabel = 'Selesai';
+                } else if (doneTasks > 0) {
+                    cellStyle = 'bg-amber-100 border-amber-300 text-amber-900 hover:border-amber-500';
+                    statusLabel = `${doneTasks}/${tasks.length}`;
+                }
+
+                const cell = document.createElement('button');
+                cell.onclick = () => openSpecificDay(d);
+                cell.className = `p-3 rounded-xl border text-left transition flex flex-col justify-between h-20 ${cellStyle}`;
+                cell.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-extrabold">H-${d}</span>
+                        ${dayRec.completed ? `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>` : ''}
+                    </div>
+                    <span class="text-[11px] font-semibold opacity-90">${statusLabel}</span>
+                `;
+                heatmapGrid.appendChild(cell);
+            }
+
+            const monthPct = Math.round((completedInMonth / 30) * 100);
+            document.getElementById('monthly-percent-text').textContent = `${monthPct}% (${completedInMonth}/30 Hari)`;
+            document.getElementById('monthly-progress-bar').style.width = `${monthPct}%`;
+
+            lucide.createIcons();
+        }
+
+        function changeMonth(delta) {
+            const next = appState.selectedMonth + delta;
+            if (next >= 1 && next <= 12) {
+                appState.selectedMonth = next;
+                renderMonthlyView();
+            }
+        }
+
+        // =========================================================
+        // ROADMAP 12 BULAN VIEW RENDERING
+        // =========================================================
+        function renderRoadmapView() {
+            const container = document.getElementById('roadmap-phases-container');
+            const currentPhase = getPhaseForDay(appState.currentDay);
+
+            const colorMap = {
+                indigo: { badge: 'bg-indigo-100 text-indigo-800', border: 'border-indigo-200', iconBg: 'bg-indigo-600', bar: 'bg-indigo-600' },
+                sky:    { badge: 'bg-sky-100 text-sky-800', border: 'border-sky-200', iconBg: 'bg-sky-600', bar: 'bg-sky-600' },
+                emerald:{ badge: 'bg-emerald-100 text-emerald-800', border: 'border-emerald-200', iconBg: 'bg-emerald-600', bar: 'bg-emerald-600' },
+                amber:  { badge: 'bg-amber-100 text-amber-800', border: 'border-amber-200', iconBg: 'bg-amber-500', bar: 'bg-amber-500' },
+                rose:   { badge: 'bg-rose-100 text-rose-800', border: 'border-rose-200', iconBg: 'bg-rose-600', bar: 'bg-rose-600' }
+            };
+
+            container.innerHTML = PHASES_CONFIG.map(phase => {
+                const startDay = phase.startDay;
+                const endDay = phase.endDay;
+                const totalPhaseDays = endDay - startDay + 1;
+
+                let donePhaseDays = 0;
+                for (let d = startDay; d <= endDay; d++) {
+                    if (appState.daysData[d]?.completed) donePhaseDays++;
+                }
+                const pct = Math.round((donePhaseDays / totalPhaseDays) * 100);
+                const isActive = currentPhase.id === phase.id;
+                const theme = colorMap[phase.color];
+
+                return `
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 border ${isActive ? 'border-brand-500 ring-2 ring-brand-500/15' : 'border-slate-200/80'} shadow-sm">
+                        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                            <div class="flex items-start gap-4">
+                                <div class="w-11 h-11 rounded-2xl ${theme.iconBg} text-white font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
+                                    ${phase.id}
+                                </div>
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">${phase.title}</h3>
+                                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${theme.badge}">${phase.period}</span>
+                                        ${isActive ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-brand-600 text-white">FASE AKTIF SAAT INI</span>` : ''}
+                                    </div>
+                                    <p class="text-sm text-slate-600 leading-relaxed mb-4">${phase.summary}</p>
+                                    
+                                    <!-- Milestones List -->
+                                    <ul class="space-y-2">
+                                        ${phase.milestones.map(m => `
+                                            <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
+                                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i>
+                                                <span>${m}</span>
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Phase Progress & Jump Action -->
+                            <div class="lg:w-60 shrink-0 bg-slate-50 p-4 rounded-xl border border-slate-200/70 flex flex-col justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                                        <span class="text-slate-500">Progres Fase</span>
+                                        <span class="text-slate-900">${pct}% (${donePhaseDays}/${totalPhaseDays} Hari)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                        <div class="h-full ${theme.bar} rounded-full" style="width: ${pct}%"></div>
+                                    </div>
+                                </div>
+                                <button onclick="openSpecificDay(${startDay})" class="w-full py-2 px-3 rounded-xl bg-white border border-slate-200 hover:border-brand-400 hover:text-brand-600 text-xs font-bold text-slate-700 transition">
+                                    Mulai dari Hari ke-${startDay} →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =========================================================
+        // SETTINGS, BACKUP EXPORT/IMPORT, & CUSTOM MODALS
+        // =========================================================
+        function openSettingsModal() {
+            document.getElementById('start-date-input').value = appState.startDate || '';
+            document.getElementById('jump-day-input').value = appState.currentDay;
+            const modal = document.getElementById('settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('start-date-input').addEventListener('change', (e) => {
+            if (e.target.value) {
+                appState.startDate = e.target.value;
+                saveState();
+                renderDailyView();
+                showToast("Tanggal mulai belajar diperbarui!", "success");
+            }
+        });
+
+        function jumpToDay() {
+            const val = parseInt(document.getElementById('jump-day-input').value, 10);
+            if (val >= 1 && val <= 360) {
+                closeSettingsModal();
+                openSpecificDay(val);
+                showToast(`Berpindah ke Hari ke-${val}`, "info");
+            } else {
+                showToast("Masukkan nomor hari antara 1 sampai 360.", "warning");
+            }
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `korean-fluency-backup-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("File backup JSON berhasil diunduh!", "success");
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && typeof imported === 'object' && imported.daysData) {
+                        appState = { ...appState, ...imported };
+                        saveState();
+                        closeSettingsModal();
+                        renderDailyView();
+                        showToast("Data backup berhasil dipulihkan!", "success");
+                    } else {
+                        showToast("Format file JSON tidak valid.", "error");
+                    }
+                } catch (err) {
+                    showToast("Gagal membaca file JSON.", "error");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Custom Confirm Modal (No window.confirm())
+        function showCustomConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            cancelBtn.onclick = cleanup;
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function confirmResetAll() {
+            closeSettingsModal();
+            showCustomConfirm(
+                "Reset Semua Progres?",
+                "Seluruh riwayat checklist harian, jurnal bahasa Korea, kosakata, dan refleksi mingguan akan dihapus permanen. Pastikan Anda sudah melakukan Export JSON jika diperlukan.",
+                () => {
+                    localStorage.removeItem(STORAGE_KEY);
+                    appState = {
+                        currentDay: 1,
+                        selectedWeek: 1,
+                        selectedMonth: 1,
+                        startDate: new Date().toISOString().split('T')[0],
+                        daysData: {},
+                        journals: [],
+                        vocab: [],
+                        weeklyReflections: {}
+                    };
+                    saveState();
+                    switchTab('daily');
+                    showToast("Semua data telah direset ke Hari ke-1.", "info");
+                }
+            );
+        }
+
+        // Custom Toast Notification (No window.alert())
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-slate-800 text-white border-brand-400'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Security helper for user text rendering
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // =========================================================
+        // INITIALIZATION ON WINDOW LOAD
+        // =========================================================
+        window.onload = function() {
+            loadState();
+            initWeekDropdown();
+            updateGlobalStats();
+            updateTimerUI();
+            renderDailyView();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
